@@ -5,7 +5,7 @@
 // and monthly percentages plus a cumulative token count. The quota token and
 // quota base are separate from the AxonHub API key and API endpoint.
 
-import { meta, normalizeBaseUrl, quotaEndpoint } from "./config.mjs";
+import { meta, normalizeEndpoint, quotaBaseFromEndpoint, quotaEndpoint } from "./config.mjs";
 import { requestJSON } from "./http.mjs";
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -102,7 +102,7 @@ export function quotaError(why, status) {
     case "invalid-response":
       return "用量接口返回格式无法识别。";
     case "invalid-url":
-      return "用量接口地址无效，请重新登录 GetDeepin AI。";
+      return "无法从 API 地址推导用量接口，请重新登录 GetDeepin AI。";
     case "cancelled":
       return "用量查询已取消。";
     case "upstream":
@@ -130,9 +130,13 @@ export async function usageOf(getAuth, provider, context) {
   if (!token) {
     return { windows: [], error: "缺少用量查询 Token，请重新登录 GetDeepin AI。" };
   }
-  const base = normalizeBaseUrl(meta(auth, "quotaBase"));
+  const endpoint = normalizeEndpoint(meta(auth, "endpoint"));
+  if (!endpoint) {
+    return { windows: [], error: "缺少 API 地址，请重新登录 GetDeepin AI。" };
+  }
+  const base = quotaBaseFromEndpoint(endpoint);
   if (!base) {
-    return { windows: [], error: "缺少用量接口地址，请重新登录 GetDeepin AI。" };
+    return { windows: [], error: "无法从 API 地址推导用量服务地址，请重新登录 GetDeepin AI。" };
   }
   const result = await fetchQuota(base, token, context?.signal);
   if (!result.ok) {

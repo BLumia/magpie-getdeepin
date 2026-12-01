@@ -85,7 +85,7 @@ test("usageOf reads the quota API with the stored quota token", async (t) => {
     return new Response(JSON.stringify(sample), { status: 200 });
   }));
   const result = await usageOf(
-    async () => ({ key: "ah-model", metadata: { quotaToken: "quota-token", quotaBase: "https://quota.example.com/" } }),
+    async () => ({ key: "ah-model", metadata: { quotaToken: "quota-token", endpoint: "https://quota.example.com/UT114514/v1" } }),
     {},
     {},
   );
@@ -97,7 +97,7 @@ test("usageOf reads the quota API with the stored quota token", async (t) => {
 test("usageOf reports a rejected quota token without marking the model sign-in expired", async (t) => {
   t.after(mockFetch(async () => new Response("{}", { status: 401 })));
   const result = await usageOf(
-    async () => ({ key: "ah-model", metadata: { quotaToken: "bad", quotaBase: "https://quota.example.com/" } }),
+    async () => ({ key: "ah-model", metadata: { quotaToken: "bad", endpoint: "https://quota.example.com/UT114514/v1" } }),
     {},
     {},
   );
@@ -111,7 +111,7 @@ test("usageOf reports a network failure", async (t) => {
     throw new Error("network down");
   }));
   const result = await usageOf(
-    async () => ({ key: "ah-model", metadata: { quotaToken: "t", quotaBase: "https://quota.example.com/" } }),
+    async () => ({ key: "ah-model", metadata: { quotaToken: "t", endpoint: "https://quota.example.com/UT114514/v1" } }),
     {},
     {},
   );
@@ -123,17 +123,17 @@ test("usageOf needs both a token and a valid base", async () => {
   assert.match(missing.error, /缺少用量查询 Token/);
 
   missing = await usageOf(
-    async () => ({ key: "ah-model", metadata: { quotaToken: "t", quotaBase: "ftp://quota.example/" } }),
+    async () => ({ key: "ah-model", metadata: { quotaToken: "t", endpoint: "ftp://quota.example/" } }),
     {},
     {},
   );
-  assert.match(missing.error, /缺少用量接口地址/);
+  assert.match(missing.error, /缺少 API 地址/);
 });
 
 test("usageOf recognizes an HTML sign-in page", async (t) => {
   t.after(mockFetch(async () => new Response("<html><body>login</body></html>", { status: 200 })));
   const result = await usageOf(
-    async () => ({ key: "ah-model", metadata: { quotaToken: "expired", quotaBase: "https://quota.example.com/" } }),
+    async () => ({ key: "ah-model", metadata: { quotaToken: "expired", endpoint: "https://quota.example.com/UT114514/v1" } }),
     {},
     {},
   );
@@ -147,7 +147,7 @@ test("usageOf stops when its caller cancels", async (t) => {
     throw new DOMException("Aborted", "AbortError");
   }));
   const result = await usageOf(
-    async () => ({ key: "ah-model", metadata: { quotaToken: "t", quotaBase: "https://quota.example.com/" } }),
+    async () => ({ key: "ah-model", metadata: { quotaToken: "t", endpoint: "https://quota.example.com/UT114514/v1" } }),
     {},
     { signal },
   );
@@ -158,7 +158,7 @@ test("quotaError names each failure", () => {
   assert.match(quotaError("rejected"), /无效或已过期/);
   assert.match(quotaError("timeout"), /超时/);
   assert.match(quotaError("redirect"), /重定向/);
-  assert.match(quotaError("invalid-url"), /地址无效/);
+  assert.match(quotaError("invalid-url"), /无法从 API 地址/);
   assert.match(quotaError("upstream", 503), /HTTP 503/);
   assert.match(quotaError("http", 404), /HTTP 404/);
 });

@@ -2,7 +2,7 @@
 // plugin has no built-in vendor host. The AxonHub API key and the quota token
 // are separate credentials.
 
-import { QUOTA_BASE_EXAMPLE, modelsEndpoint, normalizeBaseUrl, normalizeEndpoint, quotaEndpoint } from "./config.mjs";
+import { modelsEndpoint, normalizeEndpoint, quotaBaseFromEndpoint, quotaEndpoint } from "./config.mjs";
 import { requestJSON } from "./http.mjs";
 import { parseQuota, quotaError } from "./quota.mjs";
 
@@ -29,17 +29,10 @@ export const ACCOUNT_PROMPTS = [
     validate: (value) => (tokenOK(value) ? undefined : "请输入有效的 AxonHub API Key（不能包含空格）"),
   },
   {
-    type: "text",
-    key: "quotaBase",
-    message: "用量服务站点地址（必填）",
-    placeholder: QUOTA_BASE_EXAMPLE,
-    validate: (value) => (normalizeBaseUrl(value) ? undefined : "请输入有效的 http(s) 站点地址"),
-  },
-  {
     type: "password",
     key: "quotaToken",
-    message: "用量查询 Token（与 AxonHub API Key 不同）",
-    placeholder: "在用量服务的 /me 页面生成",
+    message: "用量查询 Token（在 /me 页面获取，前缀 sk-portal-）",
+    placeholder: "sk-portal-…",
     validate: (value) => (tokenOK(value) ? undefined : "请输入有效的用量查询 Token（不能包含空格）"),
   },
 ];
@@ -76,15 +69,15 @@ export async function authorizeAccount(inputs = {}, context = {}) {
   if (!endpoint) return failed("请输入有效的 API 地址。");
   const apiKey = text(inputs.apiKey);
   if (!apiKey) return failed("请输入 AxonHub API Key。");
-  const quotaBase = normalizeBaseUrl(inputs.quotaBase);
-  if (!quotaBase) return failed("请输入有效的用量服务站点地址。");
   const quotaToken = text(inputs.quotaToken);
   if (!quotaToken) return failed("请输入用量查询 Token。");
   if (apiKey === quotaToken) {
     return failed("AxonHub API Key 与用量查询 Token 用途不同，不能填写为同一个值。");
   }
+  const quotaBase = quotaBaseFromEndpoint(endpoint);
+  if (!quotaBase) return failed("无法从 API 地址推导用量服务地址。");
   const quotaUrl = quotaEndpoint(quotaBase);
-  if (!quotaUrl) return failed("用量服务地址无效。");
+  if (!quotaUrl) return failed("无法从 API 地址推导用量接口。");
 
   const models = await requestJSON(modelsEndpoint(endpoint), {
     headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
@@ -105,6 +98,6 @@ export async function authorizeAccount(inputs = {}, context = {}) {
   return {
     type: "success",
     key: apiKey,
-    metadata: { endpoint, quotaBase, quotaToken },
+    metadata: { endpoint, quotaToken },
   };
 }

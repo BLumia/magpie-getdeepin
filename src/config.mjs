@@ -11,7 +11,6 @@ export const PROVIDER_NAME = "GetDeepin AI";
 // loader rewrites requests from this placeholder to that endpoint. The host
 // is an example domain, never a vendor.
 export const PLACEHOLDER_ENDPOINT = "https://ai.example.com/UT114514/v1";
-export const QUOTA_BASE_EXAMPLE = "https://quota.example.com/";
 
 export const NPM = "@ai-sdk/openai-compatible";
 
@@ -103,6 +102,20 @@ export function quotaEndpoint(base) {
 export function modelsEndpoint(base) {
   const endpoint = normalizeEndpoint(base);
   return endpoint ? `${endpoint}/models` : null;
+}
+
+// The quota service sits beside the LLM gateway: take the API root, drop the
+// trailing /UT<digits>/v1 (or a bare /v1), and keep any path before it.
+// Example: https://ai.example.com/UT114514/v1 -> https://ai.example.com/
+export function quotaBaseFromEndpoint(endpoint) {
+  const normalized = normalizeEndpoint(endpoint);
+  if (!normalized) return null;
+  const url = new URL(normalized);
+  let path = url.pathname;
+  path = path.replace(/\/UT\d+\/v1$/i, "");
+  path = path.replace(/\/v1$/i, "");
+  url.pathname = `${path}/`;
+  return url.toString();
 }
 
 // rewriteEndpoint moves a request Magpie built on the placeholder to the

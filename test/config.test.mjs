@@ -6,6 +6,7 @@ import {
   modelsEndpoint,
   normalizeBaseUrl,
   normalizeEndpoint,
+  quotaBaseFromEndpoint,
   quotaEndpoint,
   rewriteEndpoint,
 } from "../src/config.mjs";
@@ -137,6 +138,11 @@ test("URL helpers normalize addresses and build the two endpoints", () => {
   assert.equal(quotaEndpoint("https://quota.example.com/api"), "https://quota.example.com/api/me/quota");
   assert.equal(quotaEndpoint("https://quota.example.com/api/me/quota"), "https://quota.example.com/api/me/quota");
   assert.equal(quotaEndpoint(""), null);
+
+  assert.equal(quotaBaseFromEndpoint("https://ai.example.com/UT114514/v1"), "https://ai.example.com/");
+  assert.equal(quotaBaseFromEndpoint("https://ai.example.com/foo/UT114514/v1"), "https://ai.example.com/foo/");
+  assert.equal(quotaBaseFromEndpoint("https://ai.example.com/v1"), "https://ai.example.com/");
+  assert.equal(quotaBaseFromEndpoint(""), null);
 
   assert.equal(modelsEndpoint("https://ai.example.com/UT114514/v1"), "https://ai.example.com/UT114514/v1/models");
   assert.equal(modelsEndpoint(""), null);

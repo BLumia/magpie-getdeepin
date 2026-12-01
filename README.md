@@ -29,27 +29,33 @@ magpie plugin login getdeepin
 
 ## 登录
 
-登录时需要填写四项，没有内置默认地址：
+登录时需要填写三项，没有内置默认地址：
 
 | 字段 | 用途 | 示例 |
 | --- | --- | --- |
 | API 地址 | 模型列表和模型调用 | `https://ai.example.com/UT114514/v1` |
 | AxonHub API Key | 模型列表和模型调用 | `ah-…` |
-| 用量服务站点地址 | 查询配额用量 | `https://quota.example.com/` |
-| 用量查询 Token | 查询配额用量 | 在用量服务的 `/me` 页面生成 |
+| 用量查询 Token | 查询配额用量 | `sk-portal-…`，在 `/me` 页面获取 |
 
 API 地址填 OpenAI 兼容接口的根地址。没有写 `/v1` 时插件会自动补上；例如填入 `https://ai.example.com/UT114514` 也会按 `https://ai.example.com/UT114514/v1` 使用。
 
-用量 Token 在用量服务的 `/me` 页面生成，例如：
+用量服务地址不需要单独填写，它由 API 地址推导：去掉末尾的 `/UTXXXXXX/v1`（或单独的 `/v1`），保留前面的路径。例如：
 
 ```text
-{用量服务站点地址}/me
+https://ai.example.com/UT114514/v1  ->  https://ai.example.com/
+https://ai.example.com/foo/UT114514/v1  ->  https://ai.example.com/foo/
+```
+
+用量 Token 在上述站点的 `/me` 页面获取，前缀是 `sk-portal-`，例如：
+
+```text
+https://ai.example.com/me
 ```
 
 插件会分别验证两组配置：
 
 1. 用 AxonHub API Key 请求 `{API 地址}/models`。
-2. 用用量 Token 请求 `{用量服务站点地址}/api/me/quota`。
+2. 用用量 Token 请求 `{推导出的站点地址}/api/me/quota`。
 
 任一验证失败都会拒绝登录，并说明是哪一个凭据或地址的问题。
 
@@ -58,7 +64,7 @@ API 地址填 OpenAI 兼容接口的根地址。没有写 `/v1` 时插件会自�
 插件严格使用 `vscode-getdeepin-quota` 相同的接口：
 
 ```http
-GET {用量服务站点地址}/api/me/quota
+GET {推导出的站点地址}/api/me/quota
 Authorization: Bearer {用量查询 Token}
 Accept: application/json
 ```
@@ -112,7 +118,7 @@ Accept: application/json
 - 两个凭据都保存在运行 Magpie 的机器上，由 Magpie 的登录存储管理。
 - 插件不会把凭据写入日志、错误信息或测试数据。
 - 用量请求和模型请求都设置了 20 秒超时和 256 KiB 响应上限。
-- 两个地址都只接受 `http(s)`，且不允许把用户名、密码、查询串或片段写进地址。
+- API 地址只接受 `http(s)`，且不允许把用户名、密码、查询串或片段写进地址。
 - 不会自动跟随重定向，避免把 Bearer Token 发到另一个站点。
 
 ## 常见问题
@@ -123,15 +129,14 @@ Accept: application/json
 
 **用量卡片显示“Token 无效或已过期”？**
 
-用量 Token 和 AxonHub API Key 是两套凭据。请到用量服务的 `/me` 页面重新生成 Token，然后重新登录插件。
+用量 Token 和 AxonHub API Key 是两套凭据。Token 以 `sk-portal-` 开头；请到站点根地址的 `/me` 页面重新生成，然后重新登录插件。
 
-**用量服务站点地址填什么？**
+**用量接口地址怎么确定？**
 
-填站点根地址即可；也接受 `/api` 根地址或完整的 `/api/me/quota` 地址。例如：
+不需要单独填写。插件从 API 地址推导：去掉末尾的 `/UTXXXXXX/v1`（或单独的 `/v1`），再拼上 `/api/me/quota`。例如：
 
-- `https://quota.example.com/` → `https://quota.example.com/api/me/quota`
-- `https://quota.example.com/api` → `https://quota.example.com/api/me/quota`
-- `https://quota.example.com/api/me/quota` → 直接使用
+- `https://ai.example.com/UT114514/v1` → `https://ai.example.com/api/me/quota`
+- `https://ai.example.com/foo/UT114514/v1` → `https://ai.example.com/foo/api/me/quota`
 
 **为什么提供商标识变成了 `getdeepin-plugin`？**
 
